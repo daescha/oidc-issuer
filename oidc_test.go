@@ -9,7 +9,7 @@ import (
 	"crypto/rsa"
 	"crypto/sha256"
 	"crypto/x509"
-	"github.com/OWNER/oidc-issuer"
+	"github.com/daescha/oidc-issuer"
 	"encoding/base64"
 	"encoding/json"
 

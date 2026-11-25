@@ -9,7 +9,7 @@ import (
 	"os"
 	"path/filepath"
 
-	oidc "github.com/OWNER/oidc-issuer"
+	oidc "github.com/daescha/oidc-issuer"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"

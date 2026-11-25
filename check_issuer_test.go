@@ -7,7 +7,7 @@ import (
 	"crypto/rand"
 	"fmt"
 
-	"github.com/OWNER/oidc-issuer"
+	"github.com/daescha/oidc-issuer"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"

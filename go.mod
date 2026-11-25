@@ -1,4 +1,4 @@
-module github.com/OWNER/oidc-issuer
+module github.com/daescha/oidc-issuer
 
 go 1.26
 
