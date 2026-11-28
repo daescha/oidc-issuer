@@ -27,7 +27,7 @@ import (
 	"slices"
 	"strings"
 
-	"gopkg.in/yaml.v3"
+	"go.yaml.in/yaml/v4"
 )
 
 // Relative object keys served by a Kubernetes OIDC issuer; the discovery
