@@ -8,30 +8,30 @@ import (
 	"encoding/pem"
 	"os"
 	"path/filepath"
+	"testing"
 
 	oidc "github.com/daescha/oidc-issuer"
-
-	. "github.com/onsi/ginkgo/v2"
-	. "github.com/onsi/gomega"
 )
 
-var _ = Describe("PublicKeyFromPEMFile", func() {
-	It("returns the PKIX public key in the file", func() {
+func TestPublicKeyFromPEMFile(t *testing.T) {
+	t.Run("returns the PKIX public key in the file", func(t *testing.T) {
 		k, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
-		Expect(err).NotTo(HaveOccurred())
+		must(t, err)
 		der, err := x509.MarshalPKIXPublicKey(&k.PublicKey)
-		Expect(err).NotTo(HaveOccurred())
-		path := filepath.Join(GinkgoT().TempDir(), "sa.pub")
-		Expect(os.WriteFile(path, pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Bytes: der}), 0o600)).To(Succeed())
+		must(t, err)
+		path := filepath.Join(t.TempDir(), "sa.pub")
+		must(t, os.WriteFile(path, pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Bytes: der}), 0o600))
 		pub, err := oidc.PublicKeyFromPEMFile(path)
-		Expect(err).NotTo(HaveOccurred())
-		Expect(k.PublicKey.Equal(pub)).To(BeTrue())
+		must(t, err)
+		if !k.PublicKey.Equal(pub) {
+			t.Errorf("got key %v, want %v", pub, k.PublicKey)
+		}
 	})
 
-	It("rejects a file without PEM", func() {
-		path := filepath.Join(GinkgoT().TempDir(), "sa.pub")
-		Expect(os.WriteFile(path, []byte("x"), 0o600)).To(Succeed())
+	t.Run("rejects a file without PEM", func(t *testing.T) {
+		path := filepath.Join(t.TempDir(), "sa.pub")
+		must(t, os.WriteFile(path, []byte("x"), 0o600))
 		_, err := oidc.PublicKeyFromPEMFile(path)
-		Expect(err).To(MatchError(ContainSubstring("not PEM")))
+		errContains(t, err, "not PEM")
 	})
-})
+}

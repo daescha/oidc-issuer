@@ -6,11 +6,9 @@ import (
 	"crypto/elliptic"
 	"crypto/rand"
 	"fmt"
+	"testing"
 
 	"github.com/daescha/oidc-issuer"
-
-	. "github.com/onsi/ginkgo/v2"
-	. "github.com/onsi/gomega"
 )
 
 func served(docs map[string][]byte) func(context.Context, string) ([]byte, error) {
@@ -22,17 +20,17 @@ func served(docs map[string][]byte) func(context.Context, string) ([]byte, error
 	}
 }
 
-func issuerDocs(iss string) *oidc.Documents {
+func issuerDocs(t *testing.T, iss string) *oidc.Documents {
 	k, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
-	Expect(err).NotTo(HaveOccurred())
+	must(t, err)
 	docs, err := oidc.Build(iss, &k.PublicKey)
-	Expect(err).NotTo(HaveOccurred())
+	must(t, err)
 	return docs
 }
 
-var _ = Describe("CheckIssuer", func() {
-	ctx := context.Background()
-	clusterDocs := issuerDocs(issuer)
+func TestCheckIssuer(t *testing.T) {
+	ctx := t.Context()
+	clusterDocs := issuerDocs(t, issuer)
 	cluster := served(map[string][]byte{
 		"/" + oidc.DiscoveryPath: clusterDocs.Discovery,
 		"/" + oidc.JWKSPath:      clusterDocs.JWKS,
@@ -44,28 +42,30 @@ var _ = Describe("CheckIssuer", func() {
 		})
 	}
 
-	It("returns the cluster JWKS when the issuer publishes the cluster keys", func() {
+	t.Run("returns the cluster JWKS when the issuer publishes the cluster keys", func(t *testing.T) {
 		jwks, err := oidc.CheckIssuer(ctx, issuer, cluster, public(clusterDocs))
-		Expect(err).NotTo(HaveOccurred())
-		Expect(jwks).To(Equal(clusterDocs.JWKS))
+		must(t, err)
+		eq(t, "jwks", string(jwks), string(clusterDocs.JWKS))
 	})
 
-	It("skips the public documents without a public fetch", func() {
-		Expect(oidc.CheckIssuer(ctx, issuer, cluster, nil)).To(Equal(clusterDocs.JWKS))
+	t.Run("skips the public documents without a public fetch", func(t *testing.T) {
+		jwks, err := oidc.CheckIssuer(ctx, issuer, cluster, nil)
+		must(t, err)
+		eq(t, "jwks", string(jwks), string(clusterDocs.JWKS))
 	})
 
-	It("fails when the cluster serves another issuer", func() {
+	t.Run("fails when the cluster serves another issuer", func(t *testing.T) {
 		_, err := oidc.CheckIssuer(ctx, "https://other.example.test", cluster, nil)
-		Expect(err).To(MatchError(ContainSubstring(issuer)))
+		errContains(t, err, issuer)
 	})
 
-	It("fails when the issuer publishes other keys", func() {
-		_, err := oidc.CheckIssuer(ctx, issuer, cluster, public(issuerDocs(issuer)))
-		Expect(err).To(MatchError(ContainSubstring("does not publish")))
+	t.Run("fails when the issuer publishes other keys", func(t *testing.T) {
+		_, err := oidc.CheckIssuer(ctx, issuer, cluster, public(issuerDocs(t, issuer)))
+		errContains(t, err, "does not publish")
 	})
 
-	It("fails when the issuer is unreachable", func() {
+	t.Run("fails when the issuer is unreachable", func(t *testing.T) {
 		_, err := oidc.CheckIssuer(ctx, issuer, cluster, served(nil))
-		Expect(err).To(MatchError(ContainSubstring("404")))
+		errContains(t, err, "404")
 	})
-})
+}
